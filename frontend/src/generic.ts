@@ -1,0 +1,65 @@
+// Generic ingredients with an emoji as their picture: works offline, no assets to ship.
+
+export type GenericGroup = { title: string; items: { name: string; emoji: string }[] }
+
+export const GENERIC_GROUPS: GenericGroup[] = [
+  {
+    title: 'Verduras',
+    items: [
+      { name: 'Jitomate', emoji: '🍅' },
+      { name: 'Cebolla', emoji: '🧅' },
+      { name: 'Ajo', emoji: '🧄' },
+      { name: 'Zanahoria', emoji: '🥕' },
+      { name: 'Papa', emoji: '🥔' },
+      { name: 'Lechuga', emoji: '🥬' },
+      { name: 'Espinaca', emoji: '🥬' },
+      { name: 'Brócoli', emoji: '🥦' },
+      { name: 'Pepino', emoji: '🥒' },
+      { name: 'Calabacita', emoji: '🥒' },
+      { name: 'Chile', emoji: '🌶️' },
+      { name: 'Pimiento', emoji: '🫑' },
+      { name: 'Elote', emoji: '🌽' },
+      { name: 'Berenjena', emoji: '🍆' },
+      { name: 'Champiñones', emoji: '🍄' },
+      { name: 'Aguacate', emoji: '🥑' },
+      { name: 'Cilantro', emoji: '🌿' },
+    ],
+  },
+  {
+    title: 'Frutas',
+    items: [
+      { name: 'Limón', emoji: '🍋' },
+      { name: 'Manzana', emoji: '🍎' },
+      { name: 'Plátano', emoji: '🍌' },
+      { name: 'Naranja', emoji: '🍊' },
+      { name: 'Fresa', emoji: '🍓' },
+      { name: 'Uvas', emoji: '🍇' },
+      { name: 'Piña', emoji: '🍍' },
+      { name: 'Sandía', emoji: '🍉' },
+      { name: 'Mango', emoji: '🥭' },
+      { name: 'Durazno', emoji: '🍑' },
+      { name: 'Pera', emoji: '🍐' },
+      { name: 'Coco', emoji: '🥥' },
+    ],
+  },
+  {
+    title: 'Despensa y proteínas',
+    items: [
+      { name: 'Huevo', emoji: '🥚' },
+      { name: 'Leche', emoji: '🥛' },
+      { name: 'Queso', emoji: '🧀' },
+      { name: 'Mantequilla', emoji: '🧈' },
+      { name: 'Pan', emoji: '🍞' },
+      { name: 'Carne de res', emoji: '🥩' },
+      { name: 'Pollo', emoji: '🍗' },
+      { name: 'Pescado', emoji: '🐟' },
+      { name: 'Arroz', emoji: '🍚' },
+      { name: 'Pasta', emoji: '🍝' },
+      { name: 'Frijoles', emoji: '🫘' },
+      { name: 'Tortillas', emoji: '🫓' },
+      { name: 'Sal', emoji: '🧂' },
+      { name: 'Aceite', emoji: '🫒' },
+      { name: 'Miel', emoji: '🍯' },
+    ],
+  },
+]

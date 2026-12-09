@@ -1,0 +1,23 @@
+# Build output and dependencies
+node_modules/
+dist/
+target/
+
+# Local data: the catalog database and community recipes live here, never in git
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Logs and editor/OS files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
