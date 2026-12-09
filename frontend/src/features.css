@@ -159,3 +159,10 @@
 .price-source { margin-top: -4px; font-size: 0.75rem; }
 .price-btn { margin-top: 6px; }
 .price-link { justify-self: start; text-align: left; padding: 2px 0; }
+
+/* shopping list total */
+.shop { display: flex; flex-direction: column; min-height: 100%; }
+.total-bar { position: sticky; bottom: 0; margin: auto -20px -20px; flex: none; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.06); }
+.total-main { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+.total-main strong { font-size: 1.15rem; font-weight: 800; color: var(--primary-text); text-align: right; }
+.total-sub { margin-top: 4px; font-size: 0.72rem; line-height: 1.4; }

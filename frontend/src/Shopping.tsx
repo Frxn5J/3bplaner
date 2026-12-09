@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { formatCents } from './prices'
+import { type Estimate, estimate, fetchPrices, type ProductPrice } from './total'
 import { getSettings } from './settings'
 import { addManualItem, clearChecked, removeItem, toggleItem, totalQty, useStore } from './store'
 import { formatQty, type ListItem } from './types'
@@ -48,9 +50,71 @@ function Row({ item, recipeNames }: { item: ListItem; recipeNames: string[] }) {
   )
 }
 
+function rangeText(e: Estimate): string {
+  return e.min === e.max ? formatCents(e.min) : `${formatCents(e.min)} – ${formatCents(e.max)}`
+}
+
+type PriceState = { prices: Map<number, ProductPrice>; status: 'loading' | 'ready' | 'failed' }
+
+/** Product prices for the list, refetched only when the set of products changes. */
+function useListPrices(list: ListItem[]): PriceState {
+  const ids = [...new Set(list.flatMap((i) => (i.kind === 'product' && i.productId !== undefined ? [i.productId] : [])))]
+    .sort((a, b) => a - b)
+  const key = ids.join(',')
+  const [state, setState] = useState<PriceState>({ prices: new Map(), status: 'loading' })
+
+  useEffect(() => {
+    if (key === '') {
+      setState({ prices: new Map(), status: 'ready' })
+      return
+    }
+    const ctrl = new AbortController()
+    fetchPrices(key.split(',').map(Number), ctrl.signal)
+      .then((rows) => setState({ prices: new Map(rows.map((r) => [r.id, r])), status: 'ready' }))
+      .catch((e) => e.name !== 'AbortError' && setState((s) => ({ ...s, status: 'failed' })))
+    return () => ctrl.abort()
+  }, [key])
+
+  return state
+}
+
+function TotalBar({ list, pending, state }: { list: ListItem[]; pending: ListItem[]; state: PriceState }) {
+  const all = estimate(list, state.prices)
+  const left = estimate(pending, state.prices)
+  const bought = list.length - pending.length
+
+  let value = rangeText(all)
+  let note: string | null = null
+  if (state.status === 'loading') {
+    value = 'Calculando…'
+  } else if (state.status === 'failed' && state.prices.size === 0) {
+    value = '—'
+    note = 'No se pudieron consultar los precios.'
+  } else if (all.priced === 0) {
+    value = '—'
+    note = 'Aún no hay precios para estos artículos. Puedes agregarlos desde Productos.'
+  } else if (all.unpriced > 0) {
+    note = `${all.unpriced} ${all.unpriced === 1 ? 'artículo' : 'artículos'} sin precio no se incluye${all.unpriced === 1 ? '' : 'n'}.`
+  }
+
+  return (
+    <div className="total-bar" aria-live="polite">
+      <div className="total-main">
+        <span>Total estimado</span>
+        <strong>{value}</strong>
+      </div>
+      {bought > 0 && state.status === 'ready' && left.priced > 0 && (
+        <p className="total-sub">Por comprar: {rangeText(left)}</p>
+      )}
+      {note && <p className="total-sub">{note}</p>}
+    </div>
+  )
+}
+
 export default function Shopping() {
   const { list, recipes, ready } = useStore()
   const [text, setText] = useState('')
+  const priceState = useListPrices(list)
 
   const names = (item: ListItem) =>
     Object.keys(item.sources)
@@ -61,7 +125,7 @@ export default function Shopping() {
   const done = list.filter((i) => i.checked)
 
   return (
-    <div>
+    <div className="shop">
       <form
         className="custom-row"
         onSubmit={(e) => {
@@ -106,6 +170,8 @@ export default function Shopping() {
           </ul>
         </>
       )}
+
+      {list.length > 0 && <TotalBar list={list} pending={pending} state={priceState} />}
     </div>
   )
 }

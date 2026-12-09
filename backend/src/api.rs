@@ -13,6 +13,7 @@ pub fn router(pool: SqlitePool) -> Router {
         .route("/api/status", get(status))
         .route("/api/categories", get(categories))
         .route("/api/products", get(products))
+        .route("/api/products/prices", get(product_prices))
         .route("/api/products/{id}", get(product))
         .with_state(pool)
 }
@@ -265,4 +266,102 @@ async fn product(
         None => None,
     };
     Ok(Json(ProductFull { product, category_ids, my_price_cents }).into_response())
+}
+
+const MAX_PRICE_IDS: usize = 200;
+
+#[derive(Deserialize)]
+struct PricesQuery {
+    /// Comma separated product ids, e.g. `12,40,977`.
+    ids: String,
+}
+
+#[derive(Serialize, FromRow)]
+struct ProductPrice {
+    id: i64,
+    price_cents: Option<i64>,
+    price_min_cents: Option<i64>,
+    price_max_cents: Option<i64>,
+}
+
+/// Current prices of several products at once, so the shopping list can add up a total
+/// without one request per item. Unknown ids are simply left out of the answer.
+async fn product_prices(State(pool): State<SqlitePool>, Query(query): Query<PricesQuery>) -> ApiResult<Response> {
+    let ids: Result<Vec<i64>, _> =
+        query.ids.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::parse).collect();
+    let Ok(ids) = ids else {
+        return Ok(StatusCode::BAD_REQUEST.into_response());
+    };
+    if ids.len() > MAX_PRICE_IDS {
+        return Ok(StatusCode::BAD_REQUEST.into_response());
+    }
+    if ids.is_empty() {
+        return Ok(Json(Vec::<ProductPrice>::new()).into_response());
+    }
+
+    let mut qb = QueryBuilder::<Sqlite>::new(
+        "SELECT p.id, p.price_cents, r.min_cents AS price_min_cents, r.max_cents AS price_max_cents \
+         FROM products p LEFT JOIN price_ranges r ON r.product_id = p.id AND r.active = 1 \
+         WHERE p.id IN (",
+    );
+    let mut sep = qb.separated(", ");
+    for id in &ids {
+        sep.push_bind(*id);
+    }
+    qb.push(")");
+    let rows: Vec<ProductPrice> = qb.build_query_as().fetch_all(&pool).await?;
+    Ok(Json(rows).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::{Body, to_bytes};
+    use axum::http::Request;
+    use serde_json::Value;
+    use sqlx::sqlite::SqlitePoolOptions;
+    use tower::ServiceExt;
+
+    async fn get_json(app: &Router, uri: &str) -> (StatusCode, Value) {
+        let res = app.clone().oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap()).await.unwrap();
+        let status = res.status();
+        let bytes = to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    #[tokio::test]
+    async fn prices_of_several_products_in_one_request() {
+        let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        crate::db::init_schema(&pool).await.unwrap();
+        for (id, cents) in [(1, Some(500)), (2, None), (3, None)] {
+            sqlx::query(
+                "INSERT INTO products (id, name, slug, permalink, price_cents, first_seen_at, last_seen_at) \
+                 VALUES (?, 'p', 's', 'x', ?, 't', 't')",
+            )
+            .bind(id)
+            .bind(cents)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+        sqlx::query("INSERT INTO price_ranges (product_id, min_cents, max_cents, created_at) VALUES (2, 2990, 3100, 't')")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let app = router(pool);
+
+        let (status, body) = get_json(&app, "/api/products/prices?ids=1,2,3,999").await;
+        assert_eq!(status, StatusCode::OK);
+        let rows = body.as_array().unwrap();
+        assert_eq!(rows.len(), 3, "the unknown id 999 is left out");
+        let row = |id: i64| rows.iter().find(|r| r["id"] == id).unwrap();
+        assert_eq!(row(1)["price_cents"], 500);
+        assert_eq!((row(2)["price_min_cents"].as_i64(), row(2)["price_max_cents"].as_i64()), (Some(2990), Some(3100)));
+        assert!(row(3)["price_cents"].is_null() && row(3)["price_min_cents"].is_null());
+
+        assert_eq!(get_json(&app, "/api/products/prices?ids=").await.1, serde_json::json!([]));
+        assert_eq!(get_json(&app, "/api/products/prices?ids=1,abc").await.0, StatusCode::BAD_REQUEST);
+        let many = (1..=MAX_PRICE_IDS as i64 + 1).map(|n| n.to_string()).collect::<Vec<_>>().join(",");
+        assert_eq!(get_json(&app, &format!("/api/products/prices?ids={many}")).await.0, StatusCode::BAD_REQUEST);
+    }
 }
