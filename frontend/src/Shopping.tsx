@@ -88,10 +88,10 @@ function TotalBar({ list, pending, state }: { list: ListItem[]; pending: ListIte
   if (state.status === 'loading') {
     value = 'Calculando…'
   } else if (state.status === 'failed' && state.prices.size === 0) {
-    value = '—'
+    value = 'Sin precio'
     note = 'No se pudieron consultar los precios.'
   } else if (all.priced === 0) {
-    value = '—'
+    value = 'Sin precio'
     note = 'Aún no hay precios para estos artículos. Puedes agregarlos desde Productos.'
   } else if (all.unpriced > 0) {
     note = `${all.unpriced} ${all.unpriced === 1 ? 'artículo' : 'artículos'} sin precio no se incluye${all.unpriced === 1 ? '' : 'n'}.`

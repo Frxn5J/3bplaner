@@ -239,7 +239,7 @@ async fn product(
     let product: Option<ProductDetail> = sqlx::query_as(
         "SELECT p.id, p.name, p.sku, p.brand, p.short_description, p.description, p.price_cents, \
          r.min_cents AS price_min_cents, r.max_cents AS price_max_cents, \
-         (SELECT COUNT(*) FROM price_reports WHERE range_id = r.id) AS price_reports, \
+         (SELECT MIN(COUNT(DISTINCT ip_hash), COUNT(DISTINCT fp_hash)) FROM price_reports WHERE range_id = r.id) AS price_reports, \
          p.image_url, p.permalink, p.in_stock \
          FROM products p LEFT JOIN price_ranges r ON r.product_id = p.id AND r.active = 1 \
          WHERE p.id = ? AND p.active = 1",

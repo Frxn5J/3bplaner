@@ -13,7 +13,7 @@ import {
   totalQty,
   useStore,
 } from './store'
-import { formatQty, type Ingredient, type ListItem, newId, qtyStep, type Recipe, UNITS } from './types'
+import { formatQty, type Ingredient, type ListItem, MAX_STEPS, newId, qtyStep, type Recipe, UNITS } from './types'
 
 function IngredientIcon({ ing }: { ing: Ingredient }) {
   if (ing.kind === 'generic') {
@@ -37,6 +37,7 @@ function RecipeForm({ initial, onClose, onSaved }: FormProps) {
   const [name, setName] = useState(initial?.name ?? '')
   const [photo, setPhoto] = useState<Blob | null>(initial?.photo ?? null)
   const [ingredients, setIngredients] = useState<Ingredient[]>(initial?.ingredients ?? [])
+  const [steps, setSteps] = useState(initial?.steps ?? '')
   const [picker, setPicker] = useState<'product' | 'generic' | null>(null)
   const [photoError, setPhotoError] = useState(false)
   const photoUrl = useObjectUrl(photo)
@@ -76,8 +77,11 @@ function RecipeForm({ initial, onClose, onSaved }: FormProps) {
       name: name.trim(),
       photo,
       ingredients,
+      steps: steps.trim() || undefined,
       createdAt: initial?.createdAt ?? Date.now(),
       weekly: initial?.weekly,
+      // Editing a recipe from the community does not make it yours to share.
+      fromCommunity: initial?.fromCommunity,
     })
     onSaved()
   }
@@ -151,6 +155,17 @@ function RecipeForm({ initial, onClose, onSaved }: FormProps) {
             ＋ Verdura / otro
           </button>
         </div>
+
+        <label className="field">
+          <span>Cómo se hace (opcional)</span>
+          <textarea
+            className="search"
+            value={steps}
+            maxLength={MAX_STEPS}
+            onChange={(e) => setSteps(e.target.value)}
+            placeholder="Ej. 1. Pica la cebolla. 2. Sofríe con aceite…"
+          />
+        </label>
       </Sheet>
 
       {picker === 'product' && <ProductPicker current={ingredients} onAdd={add} onClose={() => setPicker(null)} />}
@@ -210,8 +225,14 @@ function ShareSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }
       ) : (
         <>
           <p className="hint-left">
-            Cualquier persona podrá ver el nombre, la foto y los ingredientes de esta receta.
+            Cualquier persona podrá ver el nombre, la foto, los ingredientes{recipe.steps ? ' y cómo se hace' : ''} de esta receta.
           </p>
+          {recipe.photo && (
+            <p className="hint-left">
+              Antes de publicarla, la foto se envía a un servicio de revisión de imágenes (OpenAI) para comprobar que
+              cumple las reglas. Si no las cumple, no se publica.
+            </p>
+          )}
           <label className="field">
             <span>Tu nombre (opcional)</span>
             <input className="search" value={author} maxLength={40} onChange={(e) => setAuthor(e.target.value)} />
@@ -258,9 +279,13 @@ function RecipeDetail({ recipe, fromWeek, onClose, onEdit, onAddToList, onLeaveW
               Editar
             </button>
           </div>
-          <button className="link-btn" disabled={recipe.ingredients.length === 0} onClick={onShare}>
-            Compartir con la comunidad
-          </button>
+          {recipe.fromCommunity ? (
+            <p className="hint">Esta receta viene de la comunidad, así que no se puede volver a compartir.</p>
+          ) : (
+            <button className="link-btn" disabled={recipe.ingredients.length === 0} onClick={onShare}>
+              Compartir con la comunidad
+            </button>
+          )}
         </div>
       }
     >
@@ -283,6 +308,12 @@ function RecipeDetail({ recipe, fromWeek, onClose, onEdit, onAddToList, onLeaveW
           </li>
         ))}
       </ul>
+      {recipe.steps && (
+        <>
+          <h3 className="group-title">Cómo se hace</h3>
+          <p className="steps">{recipe.steps}</p>
+        </>
+      )}
     </Sheet>
   )
 }

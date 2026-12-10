@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { solveChallenge } from './altcha'
 import { request } from './communityApi'
+import { deviceFingerprint } from './fingerprint'
 import { formatCents, type PriceInfo, parsePesos, priceText, reportPrice, type ReportResult } from './prices'
 import Sheet from './Sheet'
+import { useDialog } from './useDialog'
 
 type Category = { id: number; name: string }
 
@@ -40,6 +43,21 @@ function AddPriceSheet({
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<ReportResult | null>(null)
+  // The server wants a bit of work done with every report; it is done while the person types.
+  const [proof, setProof] = useState<string | null>(null)
+  const [proofFailed, setProofFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    solveChallenge(ctrl.signal)
+      .then((p) => {
+        setProof(p)
+        setProofFailed(false)
+      })
+      .catch((e) => e.name !== 'AbortError' && setProofFailed(true))
+    return () => ctrl.abort()
+  }, [attempt])
 
   const send = async () => {
     const pesos = parsePesos(text)
@@ -47,14 +65,18 @@ function AddPriceSheet({
       setError('Escribe un precio entre $0.01 y $100,000.')
       return
     }
+    if (proof === null) return
     setSending(true)
     setError(null)
     try {
-      const r = await reportPrice(product.id, pesos)
+      const r = await reportPrice(product.id, pesos, proof, deviceFingerprint())
       setResult(r)
       onSent(r)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo enviar el precio.')
+      // A proof works once, whatever the outcome: prepare a new one.
+      setProof(null)
+      setAttempt((n) => n + 1)
     } finally {
       setSending(false)
     }
@@ -71,8 +93,8 @@ function AddPriceSheet({
             Listo
           </button>
         ) : (
-          <button className="btn-primary" disabled={sending || !text.trim()} onClick={send}>
-            {sending ? 'Enviando…' : 'Enviar precio'}
+          <button className="btn-primary" disabled={sending || !text.trim() || proof === null} onClick={send}>
+            {sending ? 'Enviando…' : proof === null && !proofFailed ? 'Preparando…' : 'Enviar precio'}
           </button>
         )
       }
@@ -102,11 +124,23 @@ function AddPriceSheet({
               autoFocus
             />
           </label>
+          {proofFailed && (
+            <p className="error-text" role="alert">
+              No se pudo preparar el envío. Revisa tu conexión.{' '}
+              <button className="link-btn" onClick={() => setAttempt((n) => n + 1)}>
+                Reintentar
+              </button>
+            </p>
+          )}
           {error && (
             <p className="error-text" role="alert">
               {error}
             </p>
           )}
+          <p className="hint-left">
+            Para evitar reportes falsos, junto con tu precio se envía una huella anónima de tu dispositivo (no se
+            guarda nada personal).
+          </p>
         </>
       )}
     </Sheet>
@@ -128,18 +162,9 @@ export default function ProductDetail({ id, categories, onClose, onPriceChanged 
     return () => ctrl.abort()
   }, [id, reload])
 
-  useEffect(() => {
-    // While the price sheet is open, Escape belongs to it.
-    if (pricing) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previous
-    }
-  }, [onClose, pricing])
+  // Focus, Tab, Escape and scroll lock. When the price sheet opens over this one it takes them.
+  const dialog = useRef<HTMLDivElement>(null)
+  useDialog(dialog, onClose)
 
   const names = product
     ? product.category_ids
@@ -154,6 +179,8 @@ export default function ProductDetail({ id, categories, onClose, onPriceChanged 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={dialog}
+        tabIndex={-1}
         className="sheet"
         role="dialog"
         aria-modal="true"
@@ -206,10 +233,6 @@ export default function ProductDetail({ id, categories, onClose, onPriceChanged 
                   Enviaste {formatCents(product.my_price_cents)}. Falta que otras personas confirmen el precio.
                 </p>
               )}
-
-              <p className={product.in_stock ? 'stock' : 'stock stock-out'}>
-                {product.in_stock ? 'Disponible' : 'Agotado'}
-              </p>
 
               {names.length > 0 && (
                 <div className="tags">

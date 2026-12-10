@@ -3,11 +3,12 @@
 // - App shell (HTML): network first, so a new version is picked up as soon as there is a signal.
 // - /assets/* (hashed file names, never change): cache first.
 // - GET /api/*: network first, falling back to the last answer, so products and community
-//   recipes can still be browsed offline. Writes (POST/DELETE) are never touched.
+//   recipes can still be browsed offline. Writes (POST/DELETE) are never touched. Challenges
+//   (/api/altcha/*) and the review page (/api/admin*) are never cached or answered by this file.
 // - Fonts and product pictures from other sites: serve from cache, refresh in the background.
 //
 // Bump VERSION when this file's behavior changes.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = `shell-${VERSION}`
 const ASSETS = `assets-${VERSION}`
 const API = `api-${VERSION}`
@@ -82,6 +83,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
 
   if (url.origin === self.location.origin) {
+    // Left alone, before anything else: challenges are single-use, and the review page and what it
+    // loads are private. Even opening /api/admin is a "navigate", which would replace the app shell.
+    if (url.pathname.startsWith('/api/altcha/') || url.pathname.startsWith('/api/admin')) return
     if (request.mode === 'navigate') {
       event.respondWith(networkFirst(request, SHELL, '/'))
     } else if (url.pathname.startsWith('/assets/')) {

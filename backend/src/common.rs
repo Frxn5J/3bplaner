@@ -19,6 +19,8 @@ pub enum Error {
     Forbidden,
     NotFound(&'static str),
     TooMany(&'static str),
+    /// Something this request depends on is not answering: try again later.
+    Unavailable(&'static str),
     Internal(anyhow::Error),
 }
 
@@ -35,6 +37,7 @@ impl IntoResponse for Error {
             Self::Forbidden => (StatusCode::FORBIDDEN, "No puedes modificar esto.".into()),
             Self::NotFound(m) => (StatusCode::NOT_FOUND, m.into()),
             Self::TooMany(m) => (StatusCode::TOO_MANY_REQUESTS, m.into()),
+            Self::Unavailable(m) => (StatusCode::SERVICE_UNAVAILABLE, m.into()),
             Self::Internal(e) => {
                 tracing::error!("request failed: {e:#}");
                 (StatusCode::INTERNAL_SERVER_ERROR, "Error interno.".into())
@@ -79,6 +82,27 @@ pub fn client_ip(headers: &HeaderMap, peer: IpAddr, trust_proxy: bool) -> IpAddr
     peer
 }
 
+/// What the app sends to identify the browser: a SHA-256 in hex. Returns it hashed once more, so
+/// what is stored is not what the browser sent. `None` if it is not in that shape.
+pub fn fingerprint_hash(raw: Option<&str>) -> Option<String> {
+    let raw = raw?.trim();
+    (raw.len() == 64 && raw.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| sha256_hex(&format!("fp:{}", raw.to_ascii_lowercase())))
+}
+
+/// Hash of a sender's network address. IPv6 is cut to its /64, the block one connection normally
+/// owns, so rotating inside it does not look like a new sender.
+pub fn ip_key(ip: IpAddr) -> String {
+    let net = match ip.to_canonical() {
+        IpAddr::V4(v4) => v4.to_string(),
+        IpAddr::V6(v6) => {
+            let s = v6.segments();
+            format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
+        }
+    };
+    sha256_hex(&format!("ip:{net}"))
+}
+
 /// Allows `max` actions per address per hour. Each endpoint keeps its own `Limiter`.
 pub fn check_rate(limiter: &Limiter, ip: IpAddr, max: usize, too_many: &'static str) -> Res<()> {
     let mut map = limiter.lock().map_err(|_| Error::Internal(anyhow::anyhow!("limiter poisoned")))?;
@@ -102,6 +126,14 @@ pub fn check_rate(limiter: &Limiter, ip: IpAddr, max: usize, too_many: &'static 
 mod tests {
     use super::*;
     use axum::http::HeaderValue;
+
+    #[test]
+    fn ipv6_counts_by_its_64_block() {
+        let ip = |s: &str| ip_key(s.parse().unwrap());
+        assert_eq!(ip("2001:db8:1:2::1"), ip("2001:db8:1:2:ffff::9"), "same /64");
+        assert_ne!(ip("2001:db8:1:2::1"), ip("2001:db8:1:3::1"), "other /64");
+        assert_eq!(ip("::ffff:203.0.113.9"), ip("203.0.113.9"), "mapped IPv4 is the same address");
+    }
 
     #[test]
     fn client_ip_only_trusts_the_header_when_told_to() {

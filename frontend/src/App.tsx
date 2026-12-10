@@ -5,6 +5,8 @@ import Recipes from './Recipes'
 import Shopping from './Shopping'
 import Community from './Community'
 import Config from './Config'
+import { NoticeGate } from './Notice'
+import { hasAccepted, useNotice } from './noticeState'
 import { initStore, purgeOldChecked } from './store'
 
 type TabId = 'recetas' | 'lista' | 'comunidad' | 'productos' | 'config'
@@ -61,8 +63,13 @@ function App() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
 
+  const accepted = hasAccepted(useNotice())
+
   return (
-    <div className="app">
+    <>
+      <NoticeGate />
+      {/* Until the notice is accepted, nothing behind it can be reached, not even by keyboard. */}
+      <div className="app" inert={!accepted}>
       <header className="app-header">
         <h1>{current.title}</h1>
       </header>
@@ -103,7 +110,8 @@ function App() {
           ),
         )}
       </nav>
-    </div>
+      </div>
+    </>
   )
 }
 

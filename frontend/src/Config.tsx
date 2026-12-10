@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useId, useState } from 'react'
 import { backupFileName, buildBackup, restoreBackup } from './backup'
+import { countDemoRecipes, demoEnabled, loadDemoRecipes, removeDemoRecipes } from './demo'
+import { NoticeSheet } from './Notice'
 import Sheet from './Sheet'
 import { DEFAULTS, type Settings, updateSettings, useSettings } from './settings'
 import { replaceAllData, startNewWeek, useStore } from './store'
@@ -181,6 +183,47 @@ function Backup() {
       {message && (
         <p className={message.error ? 'row-msg row-msg-error' : 'row-msg'} role="status">
           {message.text}
+        </p>
+      )}
+    </Group>
+  )
+}
+
+// ---- sample data -----------------------------------------------------------
+
+function Demo() {
+  const { recipes } = useStore()
+  const count = countDemoRecipes(recipes)
+  const [message, setMessage] = useState<string | null>(null)
+
+  return (
+    <Group
+      title="Datos de ejemplo"
+      note="Solo se ve mientras se desarrolla. Agrega recetas y una lista de compras de ejemplo para ver la app con contenido; se pueden quitar cuando quieras."
+    >
+      <Row
+        icon={ICONS.box}
+        title="Cargar recetas de ejemplo"
+        sub="Recetas con pasos, dos en la semana y su lista"
+        onClick={() => {
+          const added = loadDemoRecipes()
+          setMessage(added > 0 ? `Se agregaron ${added} recetas de ejemplo.` : 'Las recetas de ejemplo ya están cargadas.')
+        }}
+      />
+      <Row
+        icon={ICONS.trash}
+        title="Quitar los datos de ejemplo"
+        sub={count > 0 ? `${count} recetas de ejemplo` : 'No hay ninguna'}
+        danger
+        disabled={count === 0}
+        onClick={() => {
+          const removed = removeDemoRecipes()
+          setMessage(`Se quitaron ${removed} recetas de ejemplo y lo que pusieron en la lista.`)
+        }}
+      />
+      {message && (
+        <p className="row-msg" role="status">
+          {message}
         </p>
       )}
     </Group>
@@ -453,6 +496,23 @@ function MyData() {
   )
 }
 
+// ---- about ------------------------------------------------------------------
+
+function About() {
+  const [open, setOpen] = useState(false)
+  return (
+    <Group title="Acerca de">
+      <Row
+        icon={ICONS.help}
+        title="Aviso de independencia"
+        sub="Qué es esta app y qué no es"
+        onClick={() => setOpen(true)}
+      />
+      {open && <NoticeSheet onClose={() => setOpen(false)} />}
+    </Group>
+  )
+}
+
 export default function Config() {
   const settings = useSettings()
   return (
@@ -463,6 +523,8 @@ export default function Config() {
       <Appearance s={settings} />
       <Catalog />
       <MyData />
+      <About />
+      {demoEnabled && <Demo />}
     </div>
   )
 }

@@ -27,11 +27,12 @@ export type ReportResult = {
   needed_for_first_range: number
 }
 
-export const reportPrice = (productId: number, pesos: number) =>
+/** `proof` comes from `solveChallenge`; `fingerprint` from `deviceFingerprint`. */
+export const reportPrice = (productId: number, pesos: number, proof: string, fingerprint: string) =>
   request<ReportResult>(`/api/products/${productId}/prices`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ price: pesos }),
+    body: JSON.stringify({ price: pesos, altcha: proof, fingerprint }),
   })
 
 /** Accepts "29.90" and "29,90". Returns null when it is not a usable price. */

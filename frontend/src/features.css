@@ -9,9 +9,10 @@
 .btn-primary { width: 100%; padding: 14px 20px; color: var(--white); background: var(--primary); border: 0; }
 .btn-primary:disabled, .btn-small:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-outline { flex: 1; padding: 12px 16px; color: var(--primary-text); background: var(--surface); border: 1.5px solid var(--primary); }
+.btn-outline[aria-pressed='true'] { color: var(--on-support); background: var(--support); border-color: var(--support); }
 .btn-danger { color: var(--ink); border-color: var(--border); }
 .btn-small { padding: 0 18px; color: var(--white); background: var(--primary); border: 0; }
-.link-btn { padding: 4px 0; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--primary-text); background: none; border: 0; cursor: pointer; }
+.link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--primary-text); background: none; border: 0; cursor: pointer; }
 .btn-primary:focus-visible, .btn-outline:focus-visible, .btn-small:focus-visible, .link-btn:focus-visible,
 .fab:focus-visible, .recipe-card:focus-visible, .pick-row:focus-visible, .emoji-tile:focus-visible {
   outline: 2px solid var(--ink);
@@ -21,9 +22,9 @@
 .field { display: grid; gap: 6px; margin-top: 16px; font-size: 0.75rem; font-weight: 700; color: var(--ink); }
 .hint, .empty { font-size: 0.85rem; text-align: center; padding: 12px 0; }
 .empty { padding: 40px 12px; }
-.group-title { margin: 20px 0 8px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.group-title { margin: 20px 0 8px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
 .group-line { display: flex; align-items: baseline; justify-content: space-between; }
-.badge { padding: 2px 8px; font-size: 0.7rem; font-weight: 800; color: var(--white); background: var(--primary); border-radius: var(--radius); }
+.badge { padding: 2px 8px; font-size: 0.75rem; font-weight: 800; color: var(--white); background: var(--primary); border-radius: var(--radius); }
 .badge-corner { position: absolute; top: 4px; right: 4px; }
 
 /* sheets */
@@ -31,7 +32,7 @@
 .panel { display: flex; flex-direction: column; height: 92%; max-height: 92%; overflow: hidden; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; }
 .panel-head h2 { font-size: 1rem; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
-.panel-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 50%; cursor: pointer; }
+.panel-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 50%; cursor: pointer; }
 .panel-close svg { width: 18px; height: 18px; }
 .panel-body { flex: 1; overflow-y: auto; padding: 8px 20px 20px; }
 .panel-foot { padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
@@ -44,9 +45,9 @@
 .detail-photo { border-radius: var(--radius-sm); }
 .recipe-ph { display: grid; place-items: center; font-size: 2rem; }
 .recipe-name { padding: 6px 10px 0; font-size: 0.85rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
-.recipe-meta { padding: 0 10px; font-size: 0.7rem; }
+.recipe-meta { padding: 0 10px; font-size: 0.75rem; }
 .fab { position: fixed; right: max(20px, calc(50% - 220px)); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); width: 56px; height: 56px; font-size: 1.8rem; line-height: 1; color: var(--white); background: var(--primary); border: 0; border-radius: 50%; box-shadow: 0 6px 16px rgba(215, 18, 30, 0.35); cursor: pointer; }
-.banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; font-size: 0.8rem; font-weight: 600; color: var(--ink); background: var(--light); border-radius: var(--radius-sm); }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; font-size: 0.8rem; font-weight: 600; color: var(--ink); background: var(--support-soft); border: 1px solid var(--support); border-radius: var(--radius-sm); }
 .banner button { font: inherit; font-weight: 700; color: var(--primary-text); background: none; border: 0; cursor: pointer; }
 
 .photo-pick { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; font-weight: 700; color: var(--primary-text); background: var(--light); border: 1.5px dashed var(--border); border-radius: var(--radius-sm); cursor: pointer; }
@@ -63,6 +64,17 @@
 .stepper { flex: none; display: flex; align-items: center; gap: 6px; }
 .stepper button { width: 30px; height: 30px; font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 50%; cursor: pointer; }
 .stepper span { min-width: 28px; text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--ink); }
+/* Small round controls keep their look but get a 44px touch area, centered on them. */
+.stepper button, .check, .row-x { position: relative; }
+.stepper button::after, .check::after, .row-x::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
 .unit { flex: none; width: 64px; font: inherit; font-size: 0.75rem; color: var(--ink); }
 .unit-fixed { text-align: center; }
 .add-row { display: flex; gap: 10px; margin-top: 16px; }
@@ -73,15 +85,15 @@
 .pick-row { position: relative; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 0; font: inherit; text-align: left; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--border); cursor: pointer; }
 .pick-row img, .pick-ph { flex: none; width: 44px; height: 44px; object-fit: cover; background: var(--light); border-radius: var(--radius-sm); }
 .pick-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
-.pick-name small { font-weight: 500; font-size: 0.7rem; color: var(--body); }
+.pick-name small { font-weight: 500; font-size: 0.75rem; color: var(--body); }
 .pick-plus { font-size: 1.2rem; color: var(--primary-text); }
 .emoji-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.emoji-tile { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; font: inherit; font-size: 0.7rem; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.emoji-tile { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; font: inherit; font-size: 0.75rem; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
 .emoji-tile .emoji { font-size: 1.8rem; }
 
 /* shopping list */
 .shop-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.shop-main small { font-size: 0.65rem; }
+.shop-main small { font-size: 0.75rem; }
 .shop-row.done .ing-name, .shop-row.done .ing-qty { text-decoration: line-through; opacity: 0.5; }
 .check { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; color: var(--white); background: var(--surface); border: 2px solid var(--border); border-radius: 50%; cursor: pointer; }
 .check[aria-checked='true'] { background: var(--primary); border-color: var(--primary); }
@@ -91,7 +103,7 @@
 
 /* recipe tabs and add-to-list */
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--light); border-radius: var(--radius); }
-.seg button { padding: 10px; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--body); background: none; border: 0; border-radius: var(--radius); cursor: pointer; }
+.seg button { min-height: 44px; padding: 10px; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--body); background: none; border: 0; border-radius: var(--radius); cursor: pointer; }
 .seg button[aria-selected='true'], .seg button[aria-checked='true'] { color: var(--white); background: var(--primary); }
 .seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -109,9 +121,9 @@
 
 /* config: grouped settings rows */
 .config { display: grid; gap: 22px; padding-bottom: 12px; }
-.group-cap { margin: 0 0 8px 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--body); }
+.group-cap { margin: 0 0 8px 4px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--body); }
 .card { overflow: hidden; background: var(--light); border-radius: var(--radius-sm); }
-.group-note { margin: 8px 4px 0; font-size: 0.72rem; line-height: 1.4; }
+.group-note { margin: 8px 4px 0; font-size: 0.75rem; line-height: 1.4; }
 
 .row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 10px 14px; font: inherit; text-align: left; color: var(--ink); background: none; border: 0; }
 .row + .row { border-top: 1px solid var(--border); }
@@ -124,7 +136,7 @@
 .row-ico svg { width: 20px; height: 20px; }
 .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-title { font-size: 0.9rem; font-weight: 600; color: var(--ink); }
-.row-text small { font-size: 0.72rem; line-height: 1.35; }
+.row-text small { font-size: 0.75rem; line-height: 1.35; }
 .row-value { flex: none; font-size: 0.85rem; font-weight: 600; color: var(--body); }
 .row-chev { flex: none; width: 16px; height: 16px; color: var(--body); opacity: 0.6; }
 .row-danger .row-title, .row-danger .row-ico { color: var(--primary-text); }
@@ -138,7 +150,7 @@
 /* a real control stretched over the whole row: easy to tap, opens the native picker */
 .row-overlay { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; font-size: 16px; }
 
-.switch { flex: none; position: relative; width: 46px; height: 28px; margin: 0; appearance: none; background: rgba(120, 130, 130, 0.45); border-radius: 14px; cursor: pointer; transition: background 0.15s; }
+.switch { flex: none; position: relative; width: 46px; height: 28px; margin: 0; appearance: none; background: rgb(128, 122, 118); /* warm grey: 3.8:1 on the light card, 3.8:1 on the dark one */ border-radius: 14px; cursor: pointer; transition: background 0.15s; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
 .switch:checked { background: var(--primary); }
 .switch:checked::after { transform: translateX(18px); }
@@ -165,4 +177,16 @@
 .total-bar { position: sticky; bottom: 0; margin: auto -20px -20px; flex: none; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.06); }
 .total-main { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
 .total-main strong { font-size: 1.15rem; font-weight: 800; color: var(--primary-text); text-align: right; }
-.total-sub { margin-top: 4px; font-size: 0.72rem; line-height: 1.4; }
+.total-sub { margin-top: 4px; font-size: 0.75rem; line-height: 1.4; }
+
+/* How a recipe is made: keeps the line breaks the person typed */
+textarea.search { min-height: 130px; resize: vertical; line-height: 1.45; }
+.steps { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.55; }
+
+
+/* Text for screen readers only: it is read, not shown. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Aviso de independencia */
+.notice-list { margin: 0 0 12px 18px; padding: 0; font-size: 0.85rem; line-height: 1.5; }
+.notice-list li + li { margin-top: 6px; }
