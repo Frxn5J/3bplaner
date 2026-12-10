@@ -57,6 +57,62 @@ CREATE TABLE IF NOT EXISTS community_recipes (
 );
 CREATE INDEX IF NOT EXISTS idx_community_created ON community_recipes(created_at DESC, id DESC);
 
+-- Los irrepetibles: one-off offers from the store that are not in the catalog, posted by people.
+CREATE TABLE IF NOT EXISTS irrepetibles (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    description TEXT NOT NULL,
+    -- The price as it was posted. It is what is shown while no range has formed.
+    price_cents INTEGER NOT NULL,
+    photo       BLOB NOT NULL,
+    -- The same picture cannot be posted twice.
+    photo_hash  TEXT NOT NULL,
+    owner_hash  TEXT NOT NULL,
+    fp_hash     TEXT NOT NULL,
+    ip_hash     TEXT NOT NULL,
+    hidden      INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_irrepetibles_visible ON irrepetibles(hidden, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_irrepetibles_photo ON irrepetibles(photo_hash);
+CREATE INDEX IF NOT EXISTS idx_irrepetibles_owner ON irrepetibles(owner_hash, created_at);
+
+-- Prices for an offer, one row per device. The poster's own price is the first one (is_original = 1);
+-- Saying I saw it too adds the same price or another one. range_id stays NULL until the price is part of a range.
+CREATE TABLE IF NOT EXISTS irrepetible_prices (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id       INTEGER NOT NULL,
+    reporter_hash TEXT NOT NULL,
+    ip_hash       TEXT NOT NULL,
+    fp_hash       TEXT NOT NULL,
+    cents         INTEGER NOT NULL,
+    is_original   INTEGER NOT NULL DEFAULT 0,
+    range_id      INTEGER,
+    created_at    TEXT NOT NULL,
+    UNIQUE (item_id, reporter_hash)
+);
+CREATE INDEX IF NOT EXISTS idx_irrepetible_prices_pending ON irrepetible_prices(item_id, range_id);
+
+CREATE TABLE IF NOT EXISTS irrepetible_ranges (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id    INTEGER NOT NULL,
+    min_cents  INTEGER NOT NULL,
+    max_cents  INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    active     INTEGER NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_irrepetible_range ON irrepetible_ranges(item_id) WHERE active = 1;
+
+CREATE TABLE IF NOT EXISTS irrepetible_reports (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id       INTEGER NOT NULL,
+    reporter_hash TEXT NOT NULL,
+    ip_hash       TEXT NOT NULL,
+    fp_hash       TEXT NOT NULL,
+    reason        TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    UNIQUE (item_id, reporter_hash)
+);
+
 -- One row per device and recipe: a second like from the same device changes nothing.
 CREATE TABLE IF NOT EXISTS recipe_likes (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

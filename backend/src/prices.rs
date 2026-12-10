@@ -33,12 +33,12 @@ use std::collections::HashSet;
 use std::net::SocketAddr;
 
 /// People that must agree before a product shows its first range.
-const FIRST_RANGE_MIN: usize = 3;
+pub(crate) const FIRST_RANGE_MIN: usize = 3;
 /// People that must agree on a higher (or lower) price before it replaces the current range.
-const NEW_RANGE_MIN: usize = 5;
+pub(crate) const NEW_RANGE_MIN: usize = 5;
 /// Prices are "similar" when `highest * 100 <= lowest * SIMILAR_PERCENT`.
 const SIMILAR_PERCENT: i64 = 120;
-const MAX_CENTS: i64 = 10_000_000;
+pub(crate) const MAX_CENTS: i64 = 10_000_000;
 const REPORTS_PER_WINDOW: usize = 30;
 const TOO_MANY: &str = "Enviaste muchos precios seguidos. Intenta más tarde.";
 const NO_PRODUCT: &str = "El producto no existe.";
@@ -64,13 +64,13 @@ pub fn reporter_hash(headers: &HeaderMap) -> Option<String> {
 // ---- the rule --------------------------------------------------------------
 
 #[derive(Clone, Debug)]
-struct Pending {
+pub(crate) struct Pending {
     /// Ascending with arrival order.
-    id: i64,
-    cents: i64,
+    pub(crate) id: i64,
+    pub(crate) cents: i64,
     /// Where it came from and from which browser. See the module docs for how they count.
-    ip: String,
-    fp: String,
+    pub(crate) ip: String,
+    pub(crate) fp: String,
 }
 
 /// How many people are behind these reports.
@@ -82,7 +82,7 @@ fn people(reports: &[Pending]) -> usize {
 
 /// The group of similar prices backed by the most different people, if at least `min` of them,
 /// as report ids. Ties go to the lower group.
-fn find_cluster(reports: &[Pending], min: usize) -> Option<Vec<i64>> {
+pub(crate) fn find_cluster(reports: &[Pending], min: usize) -> Option<Vec<i64>> {
     let mut sorted = reports.to_vec();
     sorted.sort_by_key(|r| (r.cents, r.id));
 

@@ -10,11 +10,12 @@ import {
   likeRecipe,
   listRecipes,
   photoUrl,
-  type ReportReason,
   reportRecipe,
   unlikeRecipe,
 } from './communityApi'
 import { GenericPicker, ProductPicker } from './IngredientPickers'
+import IrrepetiblesTab from './Irrepetibles'
+import ReportSheet from './ReportSheet'
 import Sheet from './Sheet'
 import { saveRecipe } from './store'
 import { formatQty, type Ingredient, newId } from './types'
@@ -52,75 +53,6 @@ function Stat({ symbol, n, label }: { symbol: string; n: number; label: string }
         {n} {label}
       </span>
     </>
-  )
-}
-
-const REASONS: { id: ReportReason; label: string }[] = [
-  { id: 'ofensivo', label: 'Contenido ofensivo' },
-  { id: 'spam', label: 'Spam o publicidad' },
-  { id: 'personal', label: 'Datos personales' },
-  { id: 'otro', label: 'Otro motivo' },
-]
-
-function ReportSheet({ id, onClose }: { id: number; onClose: () => void }) {
-  const [reason, setReason] = useState<ReportReason>('ofensivo')
-  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
-  const [error, setError] = useState<string | null>(null)
-
-  const send = async () => {
-    setState('sending')
-    setError(null)
-    try {
-      await reportRecipe(id, reason)
-      setState('done')
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo enviar el reporte.')
-      setState('idle')
-    }
-  }
-
-  return (
-    <Sheet
-      compact
-      title="Reportar receta"
-      onClose={onClose}
-      footer={
-        state === 'done' ? (
-          <button className="btn-primary" onClick={onClose}>
-            Listo
-          </button>
-        ) : (
-          <button className="btn-primary" disabled={state === 'sending'} onClick={send}>
-            {state === 'sending' ? 'Enviando…' : 'Enviar reporte'}
-          </button>
-        )
-      }
-    >
-      {state === 'done' ? (
-        <p className="hint-left" role="status">
-          Gracias. Revisaremos esta receta.
-        </p>
-      ) : (
-        <>
-          <p className="hint-left">Cuéntanos qué tiene de malo. Si varias personas la reportan, se oculta mientras la revisamos.</p>
-          <label className="field">
-            <span>Motivo</span>
-            <select className="search" value={reason} onChange={(e) => setReason(e.target.value as ReportReason)}>
-              {REASONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {error && (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          )}
-        </>
-      )}
-    </Sheet>
   )
 }
 
@@ -263,7 +195,9 @@ function CommunityRecipe({ id, onClose, onChanged, onSaved, onLiked }: DetailPro
         </>
       )}
     </Sheet>
-    {reporting && <ReportSheet id={id} onClose={() => setReporting(false)} />}
+    {reporting && (
+      <ReportSheet what="receta" onSend={(reason) => reportRecipe(id, reason)} onClose={() => setReporting(false)} />
+    )}
     </>
   )
 }
@@ -545,15 +479,18 @@ function RecipesTab({ onSaved }: { onSaved: () => void }) {
   )
 }
 
-type CommunityTab = 'recetas'
+type CommunityTab = 'recetas' | 'irrepetibles'
 
-const TABS: { id: CommunityTab; label: string }[] = [{ id: 'recetas', label: 'Recetas' }]
+const TABS: { id: CommunityTab; label: string }[] = [
+  { id: 'recetas', label: 'Recetas' },
+  { id: 'irrepetibles', label: 'Irrepetibles' },
+]
 
 export default function Community({ onOpenMyRecipes }: { onOpenMyRecipes: () => void }) {
   const [tab, setTab] = useState<CommunityTab>('recetas')
   return (
     <div>
-      <div className="seg seg-1" role="tablist" aria-label="Comunidad">
+      <div className="seg" role="tablist" aria-label="Comunidad">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
             {t.label}
@@ -561,6 +498,7 @@ export default function Community({ onOpenMyRecipes }: { onOpenMyRecipes: () => 
         ))}
       </div>
       {tab === 'recetas' && <RecipesTab onSaved={onOpenMyRecipes} />}
+      {tab === 'irrepetibles' && <IrrepetiblesTab />}
     </div>
   )
 }
