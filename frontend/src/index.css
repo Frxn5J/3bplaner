@@ -51,6 +51,10 @@ html[data-text='xlarge'] { font-size: 130%; }
 
 html, body, #root { height: 100%; }
 
+/* No zoom by pinching or by double tap: the owner's decision (see DESIGN.md). People who need
+   bigger text have the text size setting. It also removes the delay on taps. */
+html { touch-action: pan-x pan-y; }
+
 body {
   font-family: 'Montserrat', system-ui, sans-serif;
   color: var(--body);

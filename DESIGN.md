@@ -80,6 +80,14 @@ El contraste de todos se calculó (mínimo 4,5:1 para texto; el interruptor 3,8:
 - Mayúsculas con espaciado solo en encabezados cortos (el título de cada pantalla, los títulos de grupo y de sección). Las etiquetas pequeñas, como las de la barra de navegación y la marca de un producto, van en minúsculas.
 - El espaciado de esas mayúsculas se bajó de 0,08 a 0,04 em.
 
+## Zoom (decisión tuya, 2026-12-10)
+
+El zoom con los dedos (pellizcar y doble toque) está **bloqueado**, porque se activaba sin querer. Se hizo de dos formas: la etiqueta de pantalla (`maximum-scale=1, user-scalable=no`) y `touch-action: pan-x pan-y`.
+
+**Costo que aceptaste:** una persona con poca visión no puede agrandar la pantalla con los dedos. La alternativa que sí existe es el **tamaño de texto** en Configuración, "Apariencia" (normal, grande y muy grande). Esta decisión choca con la recomendación de la auditoría (que el texto se pueda ampliar al 200 %); se registra aquí para que sea consciente y se pueda revertir.
+
+**Límite técnico:** el navegador de iPhone ignora `user-scalable=no` desde iOS 10, y `touch-action` lo respeta solo en versiones recientes, así que en algunos iPhones el pellizco puede seguir funcionando.
+
 ## Forma, íconos y referencias
 
 **No respondiste estas preguntas.** Mientras tanto, la dirección es lo que ya existe, sin tocarlo:

@@ -75,7 +75,8 @@
   height: 44px;
   transform: translate(-50%, -50%);
 }
-.unit { flex: none; width: 64px; font: inherit; font-size: 0.75rem; color: var(--ink); }
+/* 16px: on iPhone, a field smaller than that makes the page zoom in when it is tapped. */
+.unit { flex: none; width: 84px; font: inherit; font-size: 1rem; color: var(--ink); }
 .unit-fixed { text-align: center; }
 .add-row { display: flex; gap: 10px; margin-top: 16px; }
 
@@ -190,3 +191,7 @@ textarea.search { min-height: 130px; resize: vertical; line-height: 1.45; }
 /* Aviso de independencia */
 .notice-list { margin: 0 0 12px 18px; padding: 0; font-size: 0.85rem; line-height: 1.5; }
 .notice-list li + li { margin-top: 6px; }
+
+/* Irrepetibles: an offer in the grid */
+.deal-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; }
+.deal-price { padding: 0 10px; font-size: 1rem; font-weight: 800; color: var(--primary-text); }

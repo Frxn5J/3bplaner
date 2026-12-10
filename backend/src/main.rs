@@ -3,6 +3,7 @@ mod api;
 mod common;
 mod community;
 mod db;
+mod irrepetibles;
 mod moderation;
 mod photo_check;
 mod prices;
@@ -33,6 +34,7 @@ async fn main() -> anyhow::Result<()> {
     let altcha = altcha::Altcha::new();
     let app = api::router(pool.clone())
         .merge(community::router(pool.clone(), altcha.clone(), photo_check::PhotoCheck::from_env()))
+        .merge(irrepetibles::router(pool.clone(), altcha.clone(), photo_check::PhotoCheck::from_env()))
         .merge(moderation::router(pool.clone()))
         .merge(altcha::router(altcha.clone()))
         .merge(prices::router(pool, altcha));

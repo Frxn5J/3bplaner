@@ -20,7 +20,10 @@ function NoticeText() {
           Los precios los pone la tienda en su sitio o los reportan personas de la comunidad. Son una guía y pueden ser
           distintos al precio que pagues.
         </li>
-        <li>Las recetas de la comunidad las publican otras personas. La app no las escribe ni las garantiza.</li>
+        <li>
+          Las recetas y las ofertas de la comunidad las publican otras personas. La app no las escribe ni las
+          garantiza.
+        </li>
         <li>Los nombres y marcas que aparecen pertenecen a sus dueños.</li>
       </ul>
       <p className="hint-left">Puedes volver a leer este aviso cuando quieras en Configuración.</p>

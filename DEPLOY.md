@@ -92,6 +92,28 @@ En Comunidad, el botón **🚫 Excluir ingredientes** abre una ventana donde eli
 - **Productos:** se descartan por su identificador, así que solo desaparecen las recetas que usan ese producto exacto. Hasta 30.
 - **Verduras y otros:** se descartan por nombre. Basta con que el nombre de un ingrediente contenga la palabra, sin importar mayúsculas ni acentos (`jalapeno` encuentra "Jalapeño"), y también se aplica a los productos del catálogo que tengan esa palabra. Hasta 10.
 
+## Irrepetibles
+
+En Comunidad hay una pestaña **Irrepetibles** para las ofertas de la sección Los irrepetibles de la tienda, que son productos que no aparecen en el catálogo. Las publica la comunidad.
+
+**Publicar.** Hacen falta tres cosas: **foto** (obligatoria), **descripción** (de 8 a 400 caracteres) y **precio**.
+
+**"Yo también lo vi".** Cualquier otra persona puede decir que también vio la oferta. Entonces elige entre "al mismo precio" o "a otro precio" y escribe cuál. Puede cambiar su respuesta o quitarla.
+
+**El precio que se muestra.** Se calcula con la misma regla que los productos del catálogo:
+- El precio publicado cuenta como el primero, y cada respuesta suma otro.
+- Con **3 personas distintas** (conexión y navegador distintos) y precios parecidos (hasta 20 % de diferencia entre el más bajo y el más alto) se forma un **rango**.
+- Un rango nuevo lo reemplaza cuando **5 personas** coinciden en precios más altos o más bajos.
+- Si un rango se queda con menos de 3 personas que lo respalden, se retira.
+- **Mientras no haya rango, se muestra el precio que se publicó.**
+
+**Protecciones.** Son las mismas que las de las recetas: prueba de trabajo y huella al publicar y al responder, límites (5 ofertas por hora por conexión, 10 al día por dispositivo y 300 al día en total), filtro de enlaces, correos, teléfonos e insultos, y no se acepta la misma foto dos veces. La foto pasa por la revisión de OpenAI antes de publicarse. Cada oferta tiene el botón **Reportar**, y con 3 personas distintas se oculta hasta que la revises en `/api/admin`, en la sección "Irrepetibles reportados u ocultos". Bloquear un dispositivo desde ahí borra también todo lo que publicó.
+
+**Cosas a tener en cuenta:**
+- **Sin `OPENAI_API_KEY` no se puede publicar ninguna oferta**, porque la foto es obligatoria y sin clave no se aceptan fotos.
+- Las ofertas **no caducan**: una oferta que ya terminó en la tienda sigue apareciendo hasta que su autor la borre o tú la elimines.
+- No hay datos de ejemplo para esta pestaña, porque cada oferta necesita una foto real.
+
 ## Variables del backend
 
 Ya vienen con valores correctos en el compose. Solo cámbialas si sabes por qué.

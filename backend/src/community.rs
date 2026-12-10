@@ -158,13 +158,13 @@ fn invisible(c: char) -> bool {
         )
 }
 
-fn clean(s: &str) -> String {
+pub(crate) fn clean(s: &str) -> String {
     s.chars().filter(|c| !invisible(*c)).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Text with several lines: each line is tidied like `clean`, and empty lines at the ends or in
 /// runs shrink to nothing or to a single one, so it cannot be used to push the rest out of view.
-fn clean_steps(s: &str) -> String {
+pub(crate) fn clean_steps(s: &str) -> String {
     let mut lines: Vec<String> = Vec::new();
     for line in s.replace("\r\n", "\n").replace('\r', "\n").split('\n') {
         let line = clean(line);
@@ -353,7 +353,7 @@ fn jpeg_ok(b: &[u8]) -> bool {
     false
 }
 
-fn decode_photo(b64: &str) -> Res<Vec<u8>> {
+pub(crate) fn decode_photo(b64: &str) -> Res<Vec<u8>> {
     // Reject before decoding: base64 is ~4/3 of the real size.
     if b64.len() > MAX_PHOTO_BYTES * 4 / 3 + 8 {
         return bad("La foto es demasiado grande.");
@@ -365,7 +365,7 @@ fn decode_photo(b64: &str) -> Res<Vec<u8>> {
     Ok(bytes)
 }
 
-fn owner_hash(headers: &HeaderMap) -> Res<String> {
+pub(crate) fn owner_hash(headers: &HeaderMap) -> Res<String> {
     Ok(sha256_hex(device_token(headers)?))
 }
 
@@ -374,7 +374,7 @@ fn optional_owner_hash(headers: &HeaderMap) -> String {
     owner_hash(headers).unwrap_or_default()
 }
 
-async fn is_blocked(pool: &SqlitePool, owner: &str, fp: &str, ip: &str) -> Res<bool> {
+pub(crate) async fn is_blocked(pool: &SqlitePool, owner: &str, fp: &str, ip: &str) -> Res<bool> {
     let hit: Option<i64> = sqlx::query_scalar(
         "SELECT 1 FROM blocked_devices \
          WHERE (kind = 'owner' AND a = ?) OR (kind = 'browser' AND a = ? AND b = ?) LIMIT 1",
