@@ -62,6 +62,8 @@ function isStoredRecipe(v: unknown): v is StoredRecipe {
     typeof v.id === 'string' &&
     typeof v.name === 'string' &&
     typeof v.createdAt === 'number' &&
+    (v.steps === undefined || typeof v.steps === 'string') &&
+    (v.fromCommunity === undefined || typeof v.fromCommunity === 'boolean') &&
     (v.photo === null || (typeof v.photo === 'string' && v.photo.startsWith('data:image/'))) &&
     Array.isArray(v.ingredients) &&
     v.ingredients.every(isIngredient)

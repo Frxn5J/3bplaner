@@ -8,9 +8,13 @@ export type Recipe = {
   /** Photo stored on the device (already shrunk). */
   photo: Blob | null
   ingredients: Ingredient[]
+  /** How it is made. Optional, several lines; recipes saved before it existed do not have it. */
+  steps?: string
   createdAt: number
   /** True once the recipe was sent to the shopping list: it shows under "De la semana". */
   weekly?: boolean
+  /** Saved from the community: it can be used and edited here, but not shared again. */
+  fromCommunity?: boolean
 }
 
 export type ListItem = {
@@ -28,6 +32,8 @@ export type ListItem = {
   /** Quantity contributed by each recipe id, plus 'manual' for hand-added ones. */
   sources: Record<string, number>
 }
+
+export const MAX_STEPS = 3000
 
 export const MANUAL = 'manual'
 export const UNITS = ['pza', 'kg', 'g', 'L', 'ml', 'manojo', 'cdta', 'cda', 'taza']

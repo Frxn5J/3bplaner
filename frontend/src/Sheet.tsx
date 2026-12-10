@@ -1,7 +1,5 @@
-import { type ReactNode, useEffect, useRef } from 'react'
-
-// Only the top-most sheet reacts to Escape.
-const stack: symbol[] = []
+import { type ReactNode, useRef } from 'react'
+import { useDialog } from './useDialog'
 
 type Props = {
   title: string
@@ -13,28 +11,14 @@ type Props = {
 }
 
 export default function Sheet({ title, onClose, children, footer, compact }: Props) {
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-
-  useEffect(() => {
-    const me = Symbol()
-    stack.push(me)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && stack[stack.length - 1] === me) closeRef.current()
-    }
-    document.addEventListener('keydown', onKey)
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      stack.splice(stack.indexOf(me), 1)
-      document.body.style.overflow = previous
-    }
-  }, [])
+  const dialog = useRef<HTMLDivElement>(null)
+  useDialog(dialog, onClose)
 
   return (
     <div className="sheet-backdrop sheet-backdrop-top" onClick={onClose}>
       <div
+        ref={dialog}
+        tabIndex={-1}
         className={compact ? 'sheet panel panel-compact' : 'sheet panel'}
         role="dialog"
         aria-modal="true"

@@ -8,11 +8,15 @@ type Props = {
   current: Ingredient[]
   onAdd: (ingredient: Ingredient) => void
   onClose: () => void
+  /** Replaces the heading, e.g. when the picker is used to leave things out. */
+  title?: string
+  /** Replaces the "×2" mark on what is already chosen. */
+  mark?: string
 }
 
 type ProductHit = { id: number; name: string; brand: string | null; thumbnail_url: string | null }
 
-export function ProductPicker({ current, onAdd, onClose }: Props) {
+export function ProductPicker({ current, onAdd, onClose, title = 'Agregar producto', mark }: Props) {
   const [search, setSearch] = useState('')
   const [hits, setHits] = useState<ProductHit[]>([])
   const [loading, setLoading] = useState(true)
@@ -51,7 +55,7 @@ export function ProductPicker({ current, onAdd, onClose }: Props) {
 
   return (
     <Sheet
-      title="Agregar producto"
+      title={title}
       onClose={onClose}
       footer={
         <button className="btn-primary" onClick={onClose}>
@@ -74,6 +78,7 @@ export function ProductPicker({ current, onAdd, onClose }: Props) {
           <li key={p.id}>
             <button
               className="pick-row"
+              aria-pressed={mark ? added(p.id) > 0 : undefined}
               onClick={() =>
                 onAdd({ kind: 'product', productId: p.id, name: p.name, image: p.thumbnail_url, qty: 1 })
               }
@@ -83,7 +88,11 @@ export function ProductPicker({ current, onAdd, onClose }: Props) {
                 {p.name}
                 {p.brand && <small>{p.brand}</small>}
               </span>
-              {added(p.id) > 0 ? <span className="badge">×{added(p.id)}</span> : <span className="pick-plus">＋</span>}
+              {added(p.id) > 0 ? (
+                <span className="badge">{mark ?? `×${added(p.id)}`}</span>
+              ) : (
+                <span className="pick-plus">＋</span>
+              )}
             </button>
           </li>
         ))}
@@ -93,7 +102,7 @@ export function ProductPicker({ current, onAdd, onClose }: Props) {
   )
 }
 
-export function GenericPicker({ current, onAdd, onClose }: Props) {
+export function GenericPicker({ current, onAdd, onClose, title = 'Agregar ingrediente', mark }: Props) {
   const [custom, setCustom] = useState('')
 
   const added = (name: string) =>
@@ -103,7 +112,7 @@ export function GenericPicker({ current, onAdd, onClose }: Props) {
 
   return (
     <Sheet
-      title="Agregar ingrediente"
+      title={title}
       onClose={onClose}
       footer={
         <button className="btn-primary" onClick={onClose}>
@@ -137,12 +146,16 @@ export function GenericPicker({ current, onAdd, onClose }: Props) {
           <ul className="emoji-grid">
             {g.items.map((it) => (
               <li key={it.name}>
-                <button className="emoji-tile" onClick={() => add(it.name, it.emoji)}>
+                <button
+                  className="emoji-tile"
+                  aria-pressed={mark ? added(it.name) > 0 : undefined}
+                  onClick={() => add(it.name, it.emoji)}
+                >
                   <span className="emoji" aria-hidden="true">
                     {it.emoji}
                   </span>
                   <span>{it.name}</span>
-                  {added(it.name) > 0 && <span className="badge badge-corner">×{added(it.name)}</span>}
+                  {added(it.name) > 0 && <span className="badge badge-corner">{mark ?? `×${added(it.name)}`}</span>}
                 </button>
               </li>
             ))}

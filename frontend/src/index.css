@@ -1,14 +1,19 @@
 :root {
   --primary: #d7121e;
   --accent: #db1b27;
-  --ink: #04211f;
-  --body: rgba(4, 33, 31, 0.6);
-  --light: #f2f2fb;
+  /* Neutrals are warm: no green or blue tint (see DESIGN.md). Contrast is computed, not guessed. */
+  --ink: #2a201c;
+  --body: rgba(42, 32, 28, 0.64); /* 4.85:1 on white, 4.63:1 on --light */
+  --light: #f6f2ee;
   --white: #ffffff; /* text on the red brand color: never changes with the theme */
   --surface: #ffffff;
   --primary-text: #d7121e;
-  --ok: #1a7f37;
-  --border: #ebebeb;
+  --border: #ebe5e0;
+  /* Support color: warm orange. It is only ever a fill with dark text on it (6.8:1); white text
+     on it fails (2.4:1), and orange as text on white fails too. */
+  --support: #f28c28;
+  --on-support: #2b1a14; /* never changes with the theme, like --white */
+  --support-soft: #fff0df;
   --radius: 25px;
   --radius-sm: 12.5px;
   --nav-h: 68px;
@@ -17,24 +22,24 @@
 
 /* Dark theme: explicit choice, or "auto" following the phone. */
 :root[data-theme='dark'] {
-  --ink: #eef3f2;
-  --body: rgba(238, 243, 242, 0.68);
-  --light: #1e2827;
-  --surface: #131b1a;
+  --ink: #f4eeea;
+  --body: rgba(244, 238, 234, 0.68);
+  --light: #27201b;
+  --surface: #1b1613;
   --primary-text: #ff7078;
-  --ok: #4ade80;
-  --border: #2e3b39;
+  --border: #3b322c;
+  --support-soft: #3a2516;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --ink: #eef3f2;
-    --body: rgba(238, 243, 242, 0.68);
-    --light: #1e2827;
-    --surface: #131b1a;
+    --ink: #f4eeea;
+    --body: rgba(244, 238, 234, 0.68);
+    --light: #27201b;
+    --surface: #1b1613;
     --primary-text: #ff7078;
-    --ok: #4ade80;
-    --border: #2e3b39;
+    --border: #3b322c;
+    --support-soft: #3a2516;
     color-scheme: dark;
   }
 }
@@ -72,7 +77,7 @@ body {
 .app-header h1 {
   font-size: 1.15rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -102,10 +107,8 @@ body {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--body);
   cursor: pointer;
 }
@@ -138,6 +141,9 @@ body {
 
 .chip {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px; /* a thumb needs this much */
   padding: 8px 14px;
   font: inherit;
   font-size: 0.75rem;
@@ -148,7 +154,7 @@ body {
   border-radius: var(--radius);
   cursor: pointer;
 }
-.chip[aria-pressed='true'] { color: var(--white); background: var(--primary); border-color: var(--primary); }
+.chip[aria-pressed='true'], .chip[data-active='true'] { color: var(--white); background: var(--primary); border-color: var(--primary); }
 .chip-count { opacity: 0.6; font-weight: 500; }
 
 .product-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
@@ -171,9 +177,9 @@ body {
 }
 .product-info { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
 .product-info h3 { font-size: 0.85rem; font-weight: 700; color: var(--ink); line-height: 1.3; }
-.product-brand { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.product-brand { font-size: 0.75rem; font-weight: 600; }
 .price { margin-top: 4px; font-size: 0.85rem; font-weight: 800; color: var(--primary-text); }
-.price-na { font-size: 0.7rem; font-weight: 500; color: var(--body); }
+.price-na { font-size: 0.75rem; font-weight: 500; color: var(--body); }
 
 .notice { margin-top: 16px; text-align: center; font-size: 0.85rem; }
 
@@ -208,7 +214,7 @@ button.product-card:active { background: var(--light); }
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(4, 33, 31, 0.5);
+  background: rgba(42, 32, 28, 0.5);
 }
 
 .sheet {
@@ -232,8 +238,8 @@ button.product-card:active { background: var(--light); }
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -254,12 +260,10 @@ button.product-card:active { background: var(--light); }
 .sheet-body { padding: 20px; display: flex; flex-direction: column; gap: 8px; }
 .sheet-body h2 { font-size: 1.15rem; font-weight: 800; line-height: 1.3; color: var(--ink); }
 .sheet-price { font-size: 1.4rem; font-weight: 800; color: var(--primary-text); }
-.stock { font-size: 0.75rem; font-weight: 700; color: var(--ok); }
-.stock-out { color: var(--primary-text); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.tag { padding: 4px 10px; font-size: 0.7rem; font-weight: 600; color: var(--ink); background: var(--light); border-radius: var(--radius); }
+.tag { padding: 4px 10px; font-size: 0.75rem; font-weight: 600; color: var(--ink); background: var(--light); border-radius: var(--radius); }
 .sheet-text { margin-top: 4px; font-size: 0.85rem; line-height: 1.55; }
-.sheet-sku { font-size: 0.7rem; }
+.sheet-sku { font-size: 0.75rem; }
 
 /* Center button: a red circle that sticks out above the bar. */
 .nav-center {
@@ -277,14 +281,14 @@ button.product-card:active { background: var(--light); }
   align-items: center;
   justify-content: center;
   gap: 3px;
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 5.25rem; /* wide enough for "Comunidad" at 12px */
+  height: 5.25rem;
   margin-top: -1.9rem;
   color: var(--white);
   background: var(--primary);
   border-radius: 50%;
   box-shadow: 0 0 0 4px var(--surface), 0 6px 16px rgba(215, 18, 30, 0.4);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   transition: transform 0.15s;
 }

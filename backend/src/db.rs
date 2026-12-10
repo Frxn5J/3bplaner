@@ -44,9 +44,59 @@ CREATE TABLE IF NOT EXISTS community_recipes (
     ingredients TEXT NOT NULL,
     photo       BLOB,
     owner_hash  TEXT NOT NULL,
-    created_at  TEXT NOT NULL
+    created_at  TEXT NOT NULL,
+    -- Hashes of where it came from, so a device can be blocked (see blocked_devices).
+    fp_hash     TEXT,
+    ip_hash     TEXT,
+    -- Same name and ingredients: the same recipe, however many times it is sent.
+    content_hash TEXT,
+    -- How it is made. Optional free text, several lines.
+    steps       TEXT,
+    -- Hidden from everyone once enough different people reported it, until someone reviews it.
+    hidden      INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_community_created ON community_recipes(created_at DESC, id DESC);
+
+-- One row per device and recipe: a second like from the same device changes nothing.
+CREATE TABLE IF NOT EXISTS recipe_likes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipe_id  INTEGER NOT NULL,
+    liker_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (recipe_id, liker_hash)
+);
+
+-- One row per device and recipe: opening it again does not add a view.
+CREATE TABLE IF NOT EXISTS recipe_views (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipe_id   INTEGER NOT NULL,
+    viewer_hash TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    UNIQUE (recipe_id, viewer_hash)
+);
+
+-- One row per device and recipe. ip_hash and fp_hash decide how many different people reported.
+CREATE TABLE IF NOT EXISTS recipe_reports (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipe_id     INTEGER NOT NULL,
+    reporter_hash TEXT NOT NULL,
+    ip_hash       TEXT NOT NULL,
+    fp_hash       TEXT NOT NULL,
+    reason        TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    UNIQUE (recipe_id, reporter_hash)
+);
+
+-- kind 'owner': a = the device token's hash. kind 'browser': a = fingerprint, b = address, so
+-- one browser on one connection (phones of the same model are not all blocked together).
+CREATE TABLE IF NOT EXISTS blocked_devices (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT NOT NULL,
+    a          TEXT NOT NULL,
+    b          TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (kind, a, b)
+);
 
 -- One row per device and product: reporting again replaces that device's own price.
 -- range_id stays NULL until the price is part of a published range.
@@ -55,6 +105,12 @@ CREATE TABLE IF NOT EXISTS price_reports (
     product_id    INTEGER NOT NULL,
     cents         INTEGER NOT NULL,
     reporter_hash TEXT NOT NULL,
+    -- Hash of the sender's network address. Prices only agree when they come from different
+    -- addresses, because a device token is free to make up.
+    ip_hash       TEXT,
+    -- Hash of the browser's fingerprint (screen, graphics, language...). Two phones of the same
+    -- model can share it, so it only ever merges voters; it never tells people apart on its own.
+    fp_hash       TEXT,
     created_at    TEXT NOT NULL,
     range_id      INTEGER,
     UNIQUE (product_id, reporter_hash)
@@ -85,6 +141,73 @@ CREATE TABLE IF NOT EXISTS scrape_runs (
 
 pub async fn init_schema(pool: &SqlitePool) -> anyhow::Result<()> {
     sqlx::raw_sql(SCHEMA).execute(pool).await?;
+
+    // Databases created before these columns existed. Old rows count as one address and one
+    // fingerprint per device.
+    for (table, column, add, fill) in [
+        (
+            "price_reports",
+            "ip_hash",
+            "ALTER TABLE price_reports ADD COLUMN ip_hash TEXT",
+            "UPDATE price_reports SET ip_hash = reporter_hash WHERE ip_hash IS NULL",
+        ),
+        (
+            "price_reports",
+            "fp_hash",
+            "ALTER TABLE price_reports ADD COLUMN fp_hash TEXT",
+            "UPDATE price_reports SET fp_hash = reporter_hash WHERE fp_hash IS NULL",
+        ),
+        (
+            "community_recipes",
+            "fp_hash",
+            "ALTER TABLE community_recipes ADD COLUMN fp_hash TEXT",
+            "UPDATE community_recipes SET fp_hash = owner_hash WHERE fp_hash IS NULL",
+        ),
+        (
+            "community_recipes",
+            "ip_hash",
+            "ALTER TABLE community_recipes ADD COLUMN ip_hash TEXT",
+            "UPDATE community_recipes SET ip_hash = owner_hash WHERE ip_hash IS NULL",
+        ),
+        (
+            "community_recipes",
+            "content_hash",
+            "ALTER TABLE community_recipes ADD COLUMN content_hash TEXT",
+            "SELECT 1",
+        ),
+        (
+            "community_recipes",
+            "steps",
+            "ALTER TABLE community_recipes ADD COLUMN steps TEXT",
+            "SELECT 1",
+        ),
+        (
+            "community_recipes",
+            "hidden",
+            "ALTER TABLE community_recipes ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0",
+            "SELECT 1",
+        ),
+    ] {
+        let has: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?")
+            .bind(table)
+            .bind(column)
+            .fetch_one(pool)
+            .await?;
+        if has == 0 {
+            sqlx::query(add).execute(pool).await?;
+        }
+        sqlx::query(fill).execute(pool).await?;
+    }
+
+    // After the migration: they need the new columns.
+    sqlx::raw_sql(
+        "CREATE INDEX IF NOT EXISTS idx_community_visible ON community_recipes(hidden, created_at DESC, id DESC);
+         CREATE INDEX IF NOT EXISTS idx_community_owner ON community_recipes(owner_hash, created_at);
+         CREATE INDEX IF NOT EXISTS idx_community_content ON community_recipes(content_hash);
+         CREATE INDEX IF NOT EXISTS idx_reports_recipe ON recipe_reports(recipe_id);",
+    )
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
@@ -112,4 +235,66 @@ pub async fn connect() -> anyhow::Result<SqlitePool> {
     .execute(&pool)
     .await?;
     Ok(pool)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn adds_the_new_columns_to_existing_community_recipes() {
+        let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        // The table as the first version created it, with a recipe already in it.
+        sqlx::query(
+            "CREATE TABLE community_recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, author TEXT, \
+             ingredients TEXT NOT NULL, photo BLOB, owner_hash TEXT NOT NULL, created_at TEXT NOT NULL)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO community_recipes (name, ingredients, owner_hash, created_at) VALUES ('Vieja', '[]', 'dev', 't')")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        init_schema(&pool).await.unwrap();
+        init_schema(&pool).await.unwrap(); // running it again changes nothing
+
+        let (hidden, fp, ip, content, steps): (bool, String, String, Option<String>, Option<String>) =
+            sqlx::query_as("SELECT hidden, fp_hash, ip_hash, content_hash, steps FROM community_recipes")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert!(!hidden, "an old recipe stays visible");
+        assert_eq!((fp.as_str(), ip.as_str()), ("dev", "dev"));
+        assert_eq!(content, None);
+        assert_eq!(steps, None, "an old recipe has no steps");
+        // And the new tables are there.
+        sqlx::query("SELECT COUNT(*) FROM recipe_reports").fetch_one(&pool).await.unwrap();
+        sqlx::query("SELECT COUNT(*) FROM blocked_devices").fetch_one(&pool).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn adds_ip_and_fingerprint_to_an_existing_price_reports_table() {
+        let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query(
+            "CREATE TABLE price_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL, \
+             cents INTEGER NOT NULL, reporter_hash TEXT NOT NULL, created_at TEXT NOT NULL, range_id INTEGER, \
+             UNIQUE (product_id, reporter_hash))",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO price_reports (product_id, cents, reporter_hash, created_at) VALUES (1, 100, 'dev', 't')")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        init_schema(&pool).await.unwrap();
+        init_schema(&pool).await.unwrap(); // running it again changes nothing
+
+        let (ip, fp): (String, String) =
+            sqlx::query_as("SELECT ip_hash, fp_hash FROM price_reports").fetch_one(&pool).await.unwrap();
+        assert_eq!((ip.as_str(), fp.as_str()), ("dev", "dev"), "an old report counts as its own address and fingerprint");
+    }
 }

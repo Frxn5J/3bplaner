@@ -15,6 +15,12 @@ services:
     environment:
       # Safe only because nothing outside this compose file can reach the backend directly.
       TRUST_PROXY: "1"
+      # Key for the review page at /api/admin (20 characters or more). Empty: no review page.
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      # `1` adds sample recipes to an empty community; `clear` removes them. Empty: nothing.
+      SEED_DEMO: ${SEED_DEMO:-}
+      # OpenAI key used to check photos before they are published. Empty: photos are not accepted.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       RUST_LOG: info
     volumes:
       # The SQLite database (catalog and community recipes). Do not scale this service past 1 replica.
